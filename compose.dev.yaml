@@ -1,0 +1,2 @@
+include:
+  - ./mcp-server/compose.dev.yaml

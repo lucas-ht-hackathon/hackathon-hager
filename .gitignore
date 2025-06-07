@@ -1,3 +1,6 @@
+# Traefik TLS
+/traefik/acme.json
+
 # IDE settings
 /.idea
 .project

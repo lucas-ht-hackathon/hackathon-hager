@@ -1,0 +1,29 @@
+include:
+  - ./mcp-server/compose.yaml
+
+services:
+  traefik:
+    image: traefik:latest
+    container_name: traefik
+    command:
+      - "--api.insecure=true"
+      - "--providers.docker=true"
+      - "--providers.docker.exposedbydefault=false"
+
+      - "--providers.file.filename=/app/dashboard.yaml"
+
+      - "--entrypoints.web.address=:80"
+      - "--entryPoints.web.http.redirections.entryPoint.to=websecure"
+      - "--entryPoints.web.http.redirections.entryPoint.scheme=https"
+      - "--entrypoints.websecure.address=:443"
+
+      - "--certificatesresolvers.tlsresolver.acme.tlschallenge=true"
+      - "--certificatesresolvers.tlsresolver.acme.email=root@lucash.fr"
+      - "--certificatesresolvers.tlsresolver.acme.storage=/app/acme.json"
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - "/var/run/docker.sock:/var/run/docker.sock"
+      - "./traefik/:/app/:rw"
+    restart: always
