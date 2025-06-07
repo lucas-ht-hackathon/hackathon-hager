@@ -1,0 +1,41 @@
+FROM ghcr.io/astral-sh/uv:bookworm-slim AS builder
+
+ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy
+ENV UV_PYTHON_INSTALL_DIR=/python
+ENV UV_PYTHON_PREFERENCE=only-managed
+
+WORKDIR /app
+
+RUN --mount=type=bind,source=.python-version,target=.python-version \
+    mkdir -p /python && uv python install --install-dir /python
+
+RUN --mount=type=cache,target=/root/.cache/uv \
+    --mount=type=bind,source=uv.lock,target=uv.lock \
+    --mount=type=bind,source=pyproject.toml,target=pyproject.toml \
+    uv sync --locked --no-install-project --no-editable
+
+COPY . /app
+
+RUN --mount=type=cache,target=/root/.cache/uv \
+    uv sync --locked --no-dev --no-editable
+
+
+FROM debian:12-slim
+
+WORKDIR /app
+
+COPY --from=builder /python /python
+COPY --from=builder /app/.venv /app/.venv
+COPY . /app
+
+EXPOSE 8000
+
+ENTRYPOINT [ "/app/.venv/bin/python3", "-u", "mcp-server" ]
+
+
+LABEL org.opencontainers.image.title="mcp-server"                                               \
+      org.opencontainers.image.source="https://github.com/lucas-ht/hager-mcp"                   \
+      org.opencontainers.image.description="MCP Server"                                         \
+                                                                                                \
+      org.opencontainers.image.vendor="lucas-ht"                                                \
+      org.opencontainers.image.authors="lucas-ht"

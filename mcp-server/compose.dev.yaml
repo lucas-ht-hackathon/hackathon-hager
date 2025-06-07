@@ -1,0 +1,4 @@
+services:
+  mcp-server:
+    build:
+      dockerfile: Dockerfile.dev
