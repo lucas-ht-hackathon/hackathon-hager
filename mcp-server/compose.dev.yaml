@@ -2,3 +2,5 @@ services:
   mcp-server:
     build:
       dockerfile: Dockerfile.dev
+    ports:
+      - "8000:8000"
