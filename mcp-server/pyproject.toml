@@ -5,8 +5,9 @@ description = "Hager MCP Server"
 readme = "README.md"
 requires-python = ">=3.10.12"
 dependencies = [
-    "fastapi[standard]>=0.115.12",
     "mcp[cli]>=1.9.3",
+    "starlette>=0.46.2",
+    "uvicorn>=0.34.3",
 ]
 
 [dependency-groups]
