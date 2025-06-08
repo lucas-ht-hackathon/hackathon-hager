@@ -1,6 +1,5 @@
 from starlette.applications import Starlette
 from starlette.routing import Mount
-
 from test import mcp
 
 app = Starlette(
