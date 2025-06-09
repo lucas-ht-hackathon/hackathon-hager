@@ -1,10 +1,10 @@
+from distribution_board import distribution_board_mcp
 from starlette.applications import Starlette
 from starlette.routing import Mount
-from test import mcp
 
 app = Starlette(
     routes=[
-        Mount("/", app=mcp.sse_app()),
+        Mount("/", app=distribution_board_mcp.sse_app()),
     ]
 )
 
