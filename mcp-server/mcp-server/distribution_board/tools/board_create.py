@@ -1,6 +1,7 @@
 from typing import Annotated, Any, Dict, List, Literal, Optional
 from uuid import uuid4
 
+from mcp.server.fastmcp.utilities.types import Image
 from pydantic import Field
 from typing_extensions import TypedDict
 
@@ -16,10 +17,10 @@ class CircuitParam(TypedDict):
     """
 
     type: Annotated[
-        CircuitType,
+        Literal["lighting", "socket"],
         Field(
-            description="Circuit type (LIGHTING, SOCKET)",
-            examples=["LIGHTING", "SOCKET"],
+            description="Circuit type (lighting, socket)",
+            examples=["lighting", "socket"],
         ),
     ]
     name: Annotated[
@@ -57,8 +58,8 @@ async def create_board(
             max_length=100,
             examples=[
                 [
-                    {"type": "LIGHTING", "name": "Kitchen Lights"},
-                    {"type": "SOCKET", "name": "Kitchen Outlets"},
+                    {"type": "lighting", "name": "Kitchen Lights"},
+                    {"type": "socket", "name": "Kitchen Outlets"},
                 ]
             ],
         ),
@@ -85,19 +86,54 @@ async def create_board(
 
     try:
         for circuit in circuits:
-            circuit_type = CircuitType(circuit.get("type", None))
-            name = circuit.get("name", None)
-            board.add_circuit(circuit_type, name=name)
-    except ValueError as e:
-        return {"error": {"message": "Invalid circuit configuration: " + str(e)}}
+            circuit_name = circuit.get("name", None)
+            circuit_type = circuit.get("type", None)
+            if circuit_type:
+                circuit_type = circuit_type.upper()
 
-    board_id = uuid4().hex()
+            circuit_type = CircuitType[circuit_type]
+            board.add_circuit(circuit_type, name=circuit_name)
+    except Exception:
+        return {"error": {"message": "Invalid circuit configuration."}}
+
+    board_id = uuid4().hex
     boards[board_id] = board
 
     return {
         "data": {
             "board_id": board_id,
             "board_info": board.to_dict(),
-            "board_visual": board.generate_visual(),
         }
     }
+
+
+@mcp.tool(
+    name="create_board_image",
+    description="Create an image representation of a distribution board.",
+)
+async def create_board_image(
+    board_id: Annotated[
+        str,
+        Field(
+            description="Unique identifier for the distribution board",
+            min_length=1,
+            max_length=100,
+            examples=["361ca33b3502410b8464332b15f52ec7"],
+        ),
+    ],
+) -> Image:
+    """
+    Generate an image representation of the specified distribution board.
+
+    Returns:
+        Dict with board_id and base64 encoded image data.
+    """
+
+    if board_id not in boards:
+        return {"error": {"message": "Board not found."}}
+
+    board = boards[board_id]
+    try:
+        return board.generate_visual()
+    except Exception:
+        return {"error": {"message": "Failed to generate board image."}}

@@ -17,4 +17,5 @@ board_counter = 0
 # This import is the bottom of the file to avoid circular imports
 from .tools import (
     create_board,
+    create_board_image,
 )
