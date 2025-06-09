@@ -4,6 +4,8 @@ from abc import ABC, abstractmethod
 from typing import TYPE_CHECKING, Any, Dict, List
 
 if TYPE_CHECKING:
+    from mcp.server.fastmcp.utilities.types import Image
+
     from ..board import DistributionBoard
     from ..circuit import Circuit, CircuitType, ResidualCurrentDevice
 
@@ -75,7 +77,7 @@ class ElectricalNorm(ABC):
         ...
 
     @abstractmethod
-    def format_visual_representation(self, board: DistributionBoard) -> Dict[str, str]:
+    def format_visual_representation(self, board: DistributionBoard) -> Image:
         """
         Generate country-specific visual representation
         """

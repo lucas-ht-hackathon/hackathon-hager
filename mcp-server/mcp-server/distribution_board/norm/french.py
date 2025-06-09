@@ -1,7 +1,8 @@
 from __future__ import annotations
 
-import base64
 from typing import TYPE_CHECKING, Any, Dict, List
+
+from mcp.server.fastmcp.utilities.types import Image
 
 from ..circuit import Circuit, CircuitType, ResidualCurrentDevice
 from .norm import ElectricalNorm
@@ -77,7 +78,7 @@ class FrenchNorm(ElectricalNorm):
             },
         ]
 
-    def format_visual_representation(self, board: DistributionBoard) -> Dict[str, str]:
+    def format_visual_representation(self, board: DistributionBoard) -> Image:
         row_height = 180
         total_height = len(board.groups) * row_height + 100
 
@@ -135,9 +136,4 @@ class FrenchNorm(ElectricalNorm):
 </svg>
 """
         svg_bytes = svg.encode("utf-8")
-        b64_encoded = base64.b64encode(svg_bytes).decode("utf-8")
-
-        return {
-            "data": b64_encoded,
-            "mime_type": "image/svg+xml",
-        }
+        return Image(data=svg_bytes, format="svg+xml")

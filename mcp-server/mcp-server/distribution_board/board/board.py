@@ -7,6 +7,8 @@ from typing import TYPE_CHECKING, Dict, List, Optional
 from ..circuit import Circuit, CircuitType, ResidualCurrentDevice
 
 if TYPE_CHECKING:
+    from mcp.server.fastmcp.utilities.types import Image
+
     from ..norm import ElectricalNorm
 
 
@@ -154,7 +156,7 @@ class DistributionBoard:
             ],
         }
 
-    def generate_visual(self) -> Dict[str, str]:
+    def generate_visual(self) -> Image:
         """
         Generate visual representation using norm-specific formatting
         """
