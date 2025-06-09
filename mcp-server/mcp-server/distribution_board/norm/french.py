@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, Dict, List
 
+import cairosvg
 from mcp.server.fastmcp.utilities.types import Image
 
 from ..circuit import Circuit, CircuitType, ResidualCurrentDevice
@@ -79,61 +80,78 @@ class FrenchNorm(ElectricalNorm):
         ]
 
     def format_visual_representation(self, board: DistributionBoard) -> Image:
+        def escape_svg(text: str) -> str:
+            return (
+                text.replace("&", "&amp;")
+                .replace("<", "&lt;")
+                .replace(">", "&gt;")
+                .replace('"', "&quot;")
+                .replace("'", "&apos;")
+            )
+
         row_height = 180
         total_height = len(board.groups) * row_height + 100
+        max_circuits = max(len(group.circuits) for group in board.groups)
+        total_width = 100 * (max_circuits) + 180
 
         svg = f"""
-<svg width="800" height="{total_height}" xmlns="http://www.w3.org/2000/svg">
+<svg width="{total_width}" height="{total_height}" xmlns="http://www.w3.org/2000/svg">
   <style>
       .board-bg {{ fill: #EEEEEE; stroke: #979797; stroke-width: 2; }}
       .rcd-line {{ stroke: #4BA7DB; stroke-width: 4; }}
       .breaker {{ fill: #D3D3D3; stroke: #979797; stroke-width: 1; }}
 
       .center {{ text-anchor: middle; }}
-      .label {{ font-family: Arial, sans-serif; font-size: 12px; }}
-      .rating {{ font-family: Arial, sans-serif; font-size: 14px; font-weight: bold; }}
-      .title {{ font-family: Arial, sans-serif; font-size: 16px; font-weight: bold; }}
+      .label {{ font-family: sans-serif; font-size: 10px; }}
+      .id {{ font-family: monospace; font-size: 12px; }}
+      .rating {{ font-family: sans-serif; font-size: 14px; font-weight: bold; }}
+      .title {{ font-family: sans-serif; font-size: 22px; font-weight: bold; }}
   </style>
 
   <!-- Board background -->
-  <rect class="board-bg" x="10" y="10" width="780" height="{total_height - 20}" rx="5"/>
+  <rect class="board-bg" x="10" y="10" width="{total_width}" height="{total_height - 20}" rx="5"/>
 
   <!-- Title -->
-  <text class="title" x="400" y="40">{board.name}</text>
+  <text class="title center" x="{total_width // 2}" y="40">{escape_svg(board.name)}</text>
 """
 
         y_offset = 80
 
         for group_idx, group in enumerate(board.groups):
             group_y = y_offset + group_idx * row_height
-            group_width = 80 * (len(group.circuits) + 1) + 40
 
             svg += f"""
-  <line class="rcd-line" x1="30" y1="{group_y + 20}" x2="{group_width - 20}" y2="{group_y + 20}"/>
+  <line class="rcd-line" x1="40" y1="{group_y + 20}" x2="{total_width - 40}" y2="{group_y + 20}"/>
 
   <!-- RCD -->
-  <rect class="breaker" x="30" y="{group_y + 30}" width="60" height="80" rx="3"/>
-  <text class="label center" x="60" y="{group_y + 50}">RCD</text>
-  <text class="rating center" x="60" y="{group_y + 100}">{group.rcd.max_current}A</text>
+  <rect class="breaker" x="40" y="{group_y + 30}" width="80" height="80" rx="3"/>
+  <text class="id center" x="80" y="{group_y + 50}">RCD</text>
+  <text class="rating center" x="80" y="{group_y + 100}">{group.rcd.max_current}A</text>
 """
-            x_offset = 120
+            x_offset = 160
             for i, circuit in enumerate(group.circuits):
-                breaker_x = x_offset + i * 80
+                breaker_x = x_offset + i * 100
 
-                circuit_name = f"{circuit.name or 'Circuit'}"[:16]
+                circuit_name = f"{escape_svg(circuit.name) or 'Circuit'}"[:14]
                 circuit_id = f"C{group_idx + 1}.{i + 1}"
 
                 svg += f"""
   <!-- Breaker -->
-  <rect class="breaker" x="{breaker_x}" y="{group_y + 30}" width="60" height="80" rx="3"/>
-  <text class="label center" x="{breaker_x + 30}" y="{group_y + 50}">{circuit_name}</text>
-  <text class="label center" x="{breaker_x + 30}" y="{group_y + 70}">{circuit_id}</text>
-  <text class="rating center" x="{breaker_x + 30}" y="{group_y + 100}">{circuit.breaker_rating}A</text>
-  <text class="rating center" x="{breaker_x + 30}" y="{group_y + 130}">{circuit.symbol}</text>
+  <rect class="breaker" x="{breaker_x}" y="{group_y + 30}" width="80" height="80" rx="3"/>
+  <text class="id center" x="{breaker_x + 40}" y="{group_y + 50}">{circuit_id}</text>
+  <text class="label center" x="{breaker_x + 40}" y="{group_y + 70}">{circuit_name}</text>
+  <text class="rating center" x="{breaker_x + 40}" y="{group_y + 100}">{circuit.breaker_rating}A</text>
+  <text class="rating center" x="{breaker_x + 40}" y="{group_y + 130}">{circuit.symbol}</text>
 """
 
         svg += """
 </svg>
 """
-        svg_bytes = svg.encode("utf-8")
-        return Image(data=svg_bytes, format="svg+xml")
+
+        png = cairosvg.svg2png(
+            bytestring=svg.encode("utf-8"),
+            dpi=300,
+            output_width=1600,
+            output_height=total_height * 2,
+        )
+        return Image(data=png, format="png")
