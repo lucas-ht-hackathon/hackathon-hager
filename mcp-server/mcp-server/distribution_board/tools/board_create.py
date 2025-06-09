@@ -1,5 +1,8 @@
-from typing import Any, Dict, List, Literal
+from typing import Annotated, Any, Dict, List, Literal, Optional
 from uuid import uuid4
+
+from pydantic import Field
+from typing_extensions import TypedDict
 
 from ..board import DistributionBoard
 from ..circuit import CircuitType
@@ -7,23 +10,69 @@ from ..mcp import boards, mcp
 from ..norm import FrenchNorm
 
 
-@mcp.tool()
+class CircuitParam(TypedDict):
+    """
+    Circuit configuration with type and optional name.
+    """
+
+    type: Annotated[
+        CircuitType,
+        Field(
+            description="Circuit type (LIGHTING, SOCKET)",
+            examples=["LIGHTING", "SOCKET"],
+        ),
+    ]
+    name: Annotated[
+        Optional[str],
+        Field(
+            description="Optional circuit identifier",
+            examples=["Kitchen Lights", "Living Room Outlets"],
+        ),
+    ]
+
+
+@mcp.tool(
+    name="create_board",
+    description="Create an electrical distribution board with automatic RCD grouping, circuit protection, and compliance validation according to specified norms.",
+)
 async def create_board(
-    name: str,
-    circuits: List[Dict[str, Any]],
-    norm: Literal["FR"] = "FR",
+    name: Annotated[
+        str,
+        Field(
+            description="Distribution board name or location identifier",
+            min_length=1,
+            max_length=100,
+            examples=[
+                "Main House Board",
+                "Office Floor 1",
+                "Workshop Panel",
+            ],
+        ),
+    ],
+    circuits: Annotated[
+        List[CircuitParam],
+        Field(
+            description="List of circuits to include in the board. Each circuit automatically gets appropriate protection based on type.",
+            min_length=0,
+            max_length=100,
+            examples=[
+                [
+                    {"type": "LIGHTING", "name": "Kitchen Lights"},
+                    {"type": "SOCKET", "name": "Kitchen Outlets"},
+                ]
+            ],
+        ),
+    ],
+    norm: Annotated[
+        Literal["FR"],
+        Field(description="Electrical standard to follow. 'FR' = French NFC 15-100"),
+    ] = "FR",
 ) -> Dict[str, Any]:
     """
-    Create a new distribution board following French NFC 15-100 norm.
-
-    Args:
-        name: Name of the distribution board
-        lighting_circuits: Number of lighting circuits
-        socket_circuits: Number of socket circuits
-        main_breaker_rating: Main breaker rating in Amperes (40, 63, or 90)
+    Create a distribution board with specified circuits following electrical norms.
 
     Returns:
-        Board information including ID and visual representation
+        Dict with board_id, board_info, and visual representation, or error message.
     """
 
     match norm:
@@ -49,6 +98,6 @@ async def create_board(
         "data": {
             "board_id": board_id,
             "board_info": board.to_dict(),
-            "visual": board.generate_visual(),
+            "board_visual": board.generate_visual(),
         }
     }
